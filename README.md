@@ -51,6 +51,20 @@ vampirat-anti-dpi config --help
 | `test <name> -t <target>` | Test strategy against targets |
 | `uninstall <name>` | Remove strategy |
 
+### Strategy Execution & Selection
+
+| Command | Description |
+|---------|-------------|
+| `run [name] -t <target>` | Run strategy against target(s) |
+| `run all -t <target>` | Run all strategies against target(s) |
+| `run -t <target>` | Run all available strategies |
+| `select list` | List active strategies |
+| `select add <name>` | Add strategy to active list |
+| `select remove <name>` | Remove strategy from active list |
+| `select set <names...>` | Set specific strategies as active |
+| `select all` | Activate all strategies |
+| `select status` | Show active strategy status |
+
 ### Strategy Examples
 
 ```bash
@@ -74,6 +88,25 @@ vampirat-anti-dpi search --type tls
 
 # Test strategy against specific domain
 vampirat-anti-dpi test telegram-dpi-evasion -t telegram.org
+
+# Run Telegram strategy against a target
+vampirat-anti-dpi run telegram-dpi-evasion -t telegram.org
+
+# Run all strategies against target
+vampirat-anti-dpi run -t example.com
+
+# Select Telegram strategy for active use
+vampirat-anti-dpi select add telegram-dpi-evasion
+
+# List active strategies
+vampirat-anti-dpi select list
+
+# Show active strategy status
+vampirat-anti-dpi select status
+
+# Set multiple strategies as active
+vampirat-anti-dpi select add telegram-dpi-evasion
+vampirat-anti-dpi select add youtube-dpi-evasion
 ```
 
 ### General Commands
@@ -177,6 +210,9 @@ cargo test
 - Strategy search and filtering
 - Strategy application to zapret2
 - Russian Federation-specific strategies (Telegram, YouTube, WhatsApp)
+- Strategy execution/running against targets
+- Active strategy selection and management
+- Persistent strategy selection (file-based)
 
 ### In Progress 🔧
 

@@ -24,6 +24,8 @@ async fn main() -> Result<()> {
     match args.command {
         cli::Command::Install(install) => cli::install(install).await,
         cli::Command::Uninstall(uninstall) => cli::uninstall(uninstall).await,
+        cli::Command::Run(run) => cli::run(run).await,
+        cli::Command::Select(select) => cli::select(select).await,
         cli::Command::Zapret(zapret) => cli::zapret(zapret).await,
         cli::Command::List(list) => cli::list(list),
         cli::Command::Search(search) => cli::search(search).await,

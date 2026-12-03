@@ -1,10 +1,11 @@
 //! Zapret2 integration module
 //!
 //! Provides management and control for zapret2 DPI evasion tool.
-//! Handles installation, configuration, and lifecycle management.
+//! Handles installation, configuration, lifecycle management, and active strategy tracking.
 
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -13,7 +14,82 @@ use tracing::{debug, info, warn, error};
 
 use crate::common;
 use crate::config;
-/// Zapret manager - controls zapret2 lifecycle
+
+/// StrategyInfo - information about an active strategy
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct StrategyInfo {
+    /// Strategy name
+    pub name: String,
+    
+    /// Strategy type
+    pub strategy_type: String,
+    
+    /// Description
+    pub description: String,
+    
+    /// Number of targets
+    pub targets: usize,
+    
+    /// Status (active/inactive)
+    pub status: String,
+}
+
+impl StrategyInfo {
+    /// Create a new strategy info
+    pub fn new(name: &str, strategy_type: &str, description: &str, targets: usize) -> Self {
+        Self {
+            name: name.to_string(),
+            strategy_type: strategy_type.to_string(),
+            description: description.to_string(),
+            targets,
+            status: "Active".to_string(),
+        }
+    }
+}
+
+/// Get the path to active strategies file
+fn get_active_strategies_path() -> PathBuf {
+    dirs::config_dir()
+        .unwrap_or_else(|| PathBuf::from("~/.config"))
+        .join("vampirat-anti-dpi")
+        .join("active_strategies.json")
+}
+
+/// Load active strategies from file
+fn load_active_strategies() -> Result<HashMap<String, StrategyInfo>> {
+    let path = get_active_strategies_path();
+    
+    if !path.exists() {
+        return Ok(HashMap::new());
+    }
+    
+    let content = fs::read_to_string(&path)
+        .context("Failed to read active strategies file")?;
+    
+    let strategies: HashMap<String, StrategyInfo> = serde_json::from_str(&content)
+        .context("Failed to parse active strategies")?;
+    
+    Ok(strategies)
+}
+
+/// Save active strategies to file
+fn save_active_strategies(strategies: &HashMap<String, StrategyInfo>) -> Result<()> {
+    let path = get_active_strategies_path();
+    
+    // Ensure parent directory exists
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).ok();
+    }
+    
+    let content = serde_json::to_string_pretty(strategies)
+        .context("Failed to serialize active strategies")?;
+    
+    fs::write(&path, content)
+        .context("Failed to write active strategies file")?;
+    
+    Ok(())
+}
+
 pub struct ZapretManager {
     /// Configuration
     config: config::Config,
@@ -509,5 +585,74 @@ impl Default for Timeouts {
             write: 60,
             idle: 300,
         }
+    }
+}
+
+/// Manage active strategies
+impl ZapretManager {
+    /// Activate a strategy
+    pub fn activate_strategy(strategy: &crate::strategies::Strategy) -> Result<()> {
+        info!("Activating strategy: {}", strategy.name);
+        
+        let mut strategies = load_active_strategies().unwrap_or_else(|_| HashMap::new());
+        
+        let info = StrategyInfo::new(
+            &strategy.name,
+            &format!("{}", strategy.strategy_type),
+            &strategy.description,
+            strategy.targets.as_ref().map(|t| t.len()).unwrap_or(0),
+        );
+        
+        // Add to active list
+        strategies.insert(strategy.name.clone(), info);
+        
+        // Save to file
+        save_active_strategies(&strategies)?;
+        
+        Ok(())
+    }
+
+    /// Deactivate a strategy
+    pub fn deactivate_strategy(name: &str) -> Result<()> {
+        info!("Deactivating strategy: {}", name);
+        
+        let mut strategies = load_active_strategies().unwrap_or_else(|_| HashMap::new());
+        
+        // Remove from active list
+        strategies.remove(name);
+        
+        // Save to file
+        save_active_strategies(&strategies)?;
+        
+        Ok(())
+    }
+
+    /// Get list of active strategies
+    pub fn get_active_strategies() -> Result<HashMap<String, StrategyInfo>> {
+        load_active_strategies().map_err(|e| anyhow::anyhow!("Failed to load active strategies: {}", e))
+    }
+
+    /// Get strategy by name
+    pub fn get_active_strategy(name: &str) -> Option<StrategyInfo> {
+        match load_active_strategies() {
+            Ok(strategies) => strategies.get(name).cloned(),
+            Err(_) => None,
+        }
+    }
+
+    /// List all active strategy names
+    pub fn list_active_strategies() -> Vec<String> {
+        match load_active_strategies() {
+            Ok(strategies) => strategies.keys().cloned().collect(),
+            Err(_) => Vec::new(),
+        }
+    }
+}
+
+/// Check if any strategy is active
+pub fn is_any_strategy_active() -> bool {
+    match load_active_strategies() {
+        Ok(strategies) => !strategies.is_empty(),
+        Err(_) => false,
     }
 }
