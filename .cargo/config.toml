@@ -1,0 +1,8 @@
+[build]
+# Build settings for better optimization in release mode
+
+[target.x86_64-unknown-linux-gnu]
+rustflags = ["-C", "link-arg=-s"]
+
+[env]
+# Environment variables for build
