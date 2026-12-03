@@ -1,6 +1,6 @@
 # Installation Guide
 
-This guide covers installing vampirat-anti-dpi on different platforms.
+This guide covers installing vampirat-anti-dpi-anti-dpi on different platforms.
 
 ## Prerequisites
 
@@ -23,14 +23,14 @@ This guide covers installing vampirat-anti-dpi on different platforms.
 
 ```bash
 # Add the repository to your AUR helper
-yay -S vampirat
+yay -S vampirat-anti-dpi
 ```
 
 Or clone and build manually:
 
 ```bash
-git clone https://github.com/yourusername/vampirat-anti-dpi.git
-cd vampirat-anti-dpi
+git clone https://github.com/yourusername/vampirat-anti-dpi-anti-dpi.git
+cd vampirat-anti-dpi-anti-dpi
 yay -S .
 ```
 
@@ -45,7 +45,7 @@ cargo install --path .
 
 # Or manually compile
 cargo build --release
-sudo cp target/release/vampirat /usr/local/bin/
+sudo cp target/release/vampirat-anti-dpi /usr/local/bin/
 ```
 
 ### Ubuntu/Debian
@@ -58,9 +58,9 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 cargo install --path .
 
 # Or use the binary
-wget https://github.com/yourusername/vampirat-anti-dpi/releases/latest/download/vampirat-linux-x86_64
-chmod +x vampirat-linux-x86_64
-sudo cp vampirat-linux-x86_64 /usr/local/bin/vampirat
+wget https://github.com/yourusername/vampirat-anti-dpi-anti-dpi/releases/latest/download/vampirat-anti-dpi-linux-x86_64
+chmod +x vampirat-anti-dpi-linux-x86_64
+sudo cp vampirat-anti-dpi-linux-x86_64 /usr/local/bin/vampirat-anti-dpi
 ```
 
 ### Fedora
@@ -109,13 +109,13 @@ cargo install --path .
 # Install Rust via rustup
 winget install Rustlang.Rustup
 
-# Install vampirat-anti-dpi
-cargo install vampirat
+# Install vampirat-anti-dpi-anti-dpi
+cargo install vampirat-anti-dpi
 ```
 
 ## Installing zapret2
 
-vampirat-anti-dpi works with zapret2 for actual DPI evasion. Install zapret2 separately:
+vampirat-anti-dpi-anti-dpi works with zapret2 for actual DPI evasion. Install zapret2 separately:
 
 ### Arch Linux
 
@@ -144,17 +144,17 @@ Download pre-built packages from the [zapret2 releases page](https://github.com/
 
 ## Configuration
 
-After installation, configure vampirat-anti-dpi:
+After installation, configure vampirat-anti-dpi-anti-dpi:
 
 ```bash
 # Create config directory
-mkdir -p ~/.config/vampirat
+mkdir -p ~/.config/vampirat-anti-dpi
 
 # Copy example config
-cp /path/to/vampirat/config.example.json ~/.config/vampirat/config.json
+cp /path/to/vampirat-anti-dpi/config.example.json ~/.config/vampirat-anti-dpi/config.json
 
 # Edit configuration
-nano ~/.config/vampirat/config.json
+nano ~/.config/vampirat-anti-dpi/config.json
 ```
 
 ### Common Configuration Options
@@ -168,7 +168,7 @@ nano ~/.config/vampirat/config.json
     "profile": "default"
   },
   "repository": {
-    "url": "https://api.vampirat.dev/v1/strategies"
+    "url": "https://api.vampirat-anti-dpi.dev/v1/strategies"
   }
 }
 ```
@@ -179,13 +179,13 @@ Verify installation:
 
 ```bash
 # Check version
-vampirat --version
+vampirat-anti-dpi --version
 
 # Check help
-vampirat help
+vampirat-anti-dpi help
 
 # Test basic command
-vampirat list
+vampirat-anti-dpi list
 ```
 
 ## Troubleshooting
@@ -223,19 +223,19 @@ echo 'export PATH="$HOME/.cargo/bin:$PATH"' >> ~/.bashrc
 
 ```bash
 # Arch Linux
-yay -S vampirat
+yay -S vampirat-anti-dpi
 
 # Or
-sudo pacman -S vampirat
+sudo pacman -S vampirat-anti-dpi
 ```
 
 ### Manual Update
 
 ```bash
-cd /path/to/vampirat
+cd /path/to/vampirat-anti-dpi
 git pull
 cargo build --release
-sudo cp target/release/vampirat /usr/local/bin/vampirat
+sudo cp target/release/vampirat-anti-dpi /usr/local/bin/vampirat-anti-dpi
 ```
 
 ## Post-Installation
@@ -244,21 +244,21 @@ sudo cp target/release/vampirat /usr/local/bin/vampirat
 
 ```bash
 # Create default profile configuration
-vampirat configure --key profile --value "default"
+vampirat-anti-dpi configure --key profile --value "default"
 ```
 
 ### Test Strategy Discovery
 
 ```bash
 # Search for available strategies
-vampirat search http
+vampirat-anti-dpi search http
 ```
 
 ### Configure zapret2 Integration
 
 ```bash
 # Set zapret2 path (if not in PATH)
-vampirat configure --key zapret.path --value "/path/to/zapret2"
+vampirat-anti-dpi configure --key zapret.path --value "/path/to/zapret2"
 ```
 
 ## Uninstall
@@ -266,18 +266,18 @@ vampirat configure --key zapret.path --value "/path/to/zapret2"
 ### Arch Linux
 
 ```bash
-yay -R vampirat
+yay -R vampirat-anti-dpi
 ```
 
 ### Manual Removal
 
 ```bash
 # Remove binary
-sudo rm /usr/local/bin/vampirat
+sudo rm /usr/local/bin/vampirat-anti-dpi
 
 # Remove configuration
-rm -rf ~/.config/vampirat
+rm -rf ~/.config/vampirat-anti-dpi
 
 # Remove source (if cloned)
-rm -rf vampirat-anti-dpi
+rm -rf vampirat-anti-dpi-anti-dpi
 ```

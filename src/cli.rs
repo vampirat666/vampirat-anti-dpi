@@ -11,7 +11,7 @@ use clap::{ArgAction, Parser, Subcommand};
 
 /// vampirat-anti-dpi - Anti-DPI strategy discovery and management tool
 #[derive(Parser, Debug)]
-#[command(name = "vampirat")]
+#[command(name = "vampirat-anti-dpi")]
 #[command(author, version, about, long_about = None)]
 pub struct Commands {
     #[command(subcommand)]

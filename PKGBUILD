@@ -17,8 +17,8 @@ makedepends=(
     'rust'
     'cargo'
 )
-provides=('vampirat')
-conflicts=('vampirat')
+provides=('vampirat-anti-dpi')
+conflicts=('vampirat-anti-dpi')
 source=(
     "$pkgname-$pkgver.tar.gz::https://github.com/yourusername/vampirat-anti-dpi/archive/v$pkgver.tar.gz"
 )
@@ -52,13 +52,13 @@ package() {
 # Optional: Post-install script
 post_install() {
     echo "vampirat-anti-dpi installed successfully!"
-    echo "Run 'vampirat help' for usage information."
+    echo "Run 'vampirat-anti-dpi help' for usage information."
     echo ""
     echo "To install zapret2:"
     echo "  yay -S zapret2"
     echo ""
     echo "To discover strategies:"
-    echo "  vampirat search"
+    echo "  vampirat-anti-dpi search"
     echo ""
 }
 

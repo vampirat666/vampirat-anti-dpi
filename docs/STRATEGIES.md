@@ -1,10 +1,10 @@
 # Strategy Management Guide
 
-This guide explains how to discover, test, and manage anti-DPI strategies with vampirat-anti-dpi.
+This guide explains how to discover, test, and manage anti-DPI strategies with vampirat-anti-dpi-anti-dpi.
 
 ## Strategy Types
 
-vampirat-anti-dpi supports several types of anti-DPI strategies:
+vampirat-anti-dpi-anti-dpi supports several types of anti-DPI strategies:
 
 ### HTTP Strategies
 - **http-fooling**: HTTP request/response manipulation
@@ -34,39 +34,39 @@ vampirat-anti-dpi supports several types of anti-DPI strategies:
 
 ```bash
 # Search by keyword
-vampirat search http
+vampirat-anti-dpi search http
 
 # Search with description filter
-vampirat search --description-only http
+vampirat-anti-dpi search --description-only http
 
 # Limit results
-vampirat search tls -n 10
+vampirat-anti-dpi search tls -n 10
 
 # Filter by platform
-vampirat search mixed --os linux
+vampirat-anti-dpi search mixed --os linux
 
 # Filter by type
-vampirat search --type http --type tls
+vampirat-anti-dpi search --type http --type tls
 ```
 
 ### List Available Strategies
 
 ```bash
 # Show all available strategies
-vampirat list --available
+vampirat-anti-dpi list --available
 
 # Show installed strategies
-vampirat list --installed
+vampirat-anti-dpi list --installed
 
 # Show both with details
-vampirat list --verbose
+vampirat-anti-dpi list --verbose
 ```
 
 ### Get Strategy Details
 
 ```bash
 # Get detailed information
-vampirat show <strategy-name>
+vampirat-anti-dpi show <strategy-name>
 ```
 
 ## Installing Strategies
@@ -74,37 +74,37 @@ vampirat show <strategy-name>
 ### Install Single Strategy
 
 ```bash
-vampirat install <strategy-name>
+vampirat-anti-dpi install <strategy-name>
 ```
 
 ### Install from Local Path
 
 ```bash
-vampirat install -p /path/to/strategy
+vampirat-anti-dpi install -p /path/to/strategy
 ```
 
 ### Install with Latest Version
 
 ```bash
-vampirat install --latest <strategy-name>
+vampirat-anti-dpi install --latest <strategy-name>
 ```
 
 ### Install Multiple Strategies
 
 ```bash
-vampirat install strategy1 strategy2 strategy3
+vampirat-anti-dpi install strategy1 strategy2 strategy3
 ```
 
 ### Install All Available
 
 ```bash
-vampirat install --all
+vampirat-anti-dpi install --all
 ```
 
 ### Install with Force
 
 ```bash
-vampirat install --force <strategy-name>
+vampirat-anti-dpi install --force <strategy-name>
 ```
 
 ## Testing Strategies
@@ -112,13 +112,13 @@ vampirat install --force <strategy-name>
 ### Basic Test
 
 ```bash
-vampirat test <strategy-name> -t example.com
+vampirat-anti-dpi test <strategy-name> -t example.com
 ```
 
 ### Test Against Multiple Targets
 
 ```bash
-vampirat test <strategy-name> \
+vampirat-anti-dpi test <strategy-name> \
   -t example.com \
   -t test.com \
   -t another.com
@@ -128,31 +128,31 @@ vampirat test <strategy-name> \
 
 ```bash
 # Quick test (minimal)
-vampirat test <strategy-name> --mode quick
+vampirat-anti-dpi test <strategy-name> --mode quick
 
 # Full test (comprehensive)
-vampirat test <strategy-name> --mode full
+vampirat-anti-dpi test <strategy-name> --mode full
 
 # Stress test (high load)
-vampirat test <strategy-name> --mode stress
+vampirat-anti-dpi test <strategy-name> --mode stress
 ```
 
 ### Test with Timeout
 
 ```bash
-vampirat test <strategy-name> --timeout 60
+vampirat-anti-dpi test <strategy-name> --timeout 60
 ```
 
 ### Continuous Testing
 
 ```bash
-vampirat test <strategy-name> --continuous
+vampirat-anti-dpi test <strategy-name> --continuous
 ```
 
 ### JSON Output
 
 ```bash
-vampirat test <strategy-name> --json
+vampirat-anti-dpi test <strategy-name> --json
 ```
 
 ## Strategy Configuration
@@ -160,7 +160,7 @@ vampirat test <strategy-name> --json
 ### Create Custom Profile
 
 ```bash
-vampirat configure \
+vampirat-anti-dpi configure \
   --key strategy.name \
   --value "custom-strategy"
 ```
@@ -168,7 +168,7 @@ vampirat configure \
 ### Configure Strategy Options
 
 ```bash
-vampirat configure \
+vampirat-anti-dpi configure \
   --key strategy.options.timeout \
   --value "30"
 ```
@@ -176,13 +176,13 @@ vampirat configure \
 ### Load Configuration from File
 
 ```bash
-vampirat configure -f strategy-config.json
+vampirat-anti-dpi configure -f strategy-config.json
 ```
 
 ### Reset Configuration
 
 ```bash
-vampirat configure --reset
+vampirat-anti-dpi configure --reset
 ```
 
 ## Strategy Lifecycle
@@ -190,19 +190,19 @@ vampirat configure --reset
 ### Remove Strategy
 
 ```bash
-vampirat uninstall <strategy-name>
+vampirat-anti-dpi uninstall <strategy-name>
 ```
 
 ### Purge Strategy and Config
 
 ```bash
-vampirat uninstall --purge <strategy-name>
+vampirat-anti-dpi uninstall --purge <strategy-name>
 ```
 
 ### Uninstall Without Removing zapret2
 
 ```bash
-vampirat uninstall --no-remove-zapret <strategy-name>
+vampirat-anti-dpi uninstall --no-remove-zapret <strategy-name>
 ```
 
 ## Advanced Topics
@@ -300,30 +300,30 @@ vampirat uninstall --no-remove-zapret <strategy-name>
 
 ```bash
 # Verify strategy name
-vampirat search <strategy-name>
+vampirat-anti-dpi search <strategy-name>
 
 # Check available strategies
-vampirat list --available
+vampirat-anti-dpi list --available
 ```
 
 ### Strategy Installation Fails
 
 ```bash
 # Check dependencies
-vampirat list --verbose
+vampirat-anti-dpi list --verbose
 
 # Force installation
-vampirat install --force <strategy-name>
+vampirat-anti-dpi install --force <strategy-name>
 ```
 
 ### Strategy Test Fails
 
 ```bash
 # Try different modes
-vampirat test <strategy-name> --mode full
+vampirat-anti-dpi test <strategy-name> --mode full
 
 # Increase timeout
-vampirat test <strategy-name> --timeout 120
+vampirat-anti-dpi test <strategy-name> --timeout 120
 
 # Check target connectivity
 ping example.com

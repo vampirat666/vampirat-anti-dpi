@@ -73,12 +73,12 @@ impl Config {
     /// Get user config path
     pub fn user_config_path() -> PathBuf {
         let home = dirs::home_dir().expect("Unable to determine home directory");
-        home.join(".config").join("vampirat").join("config.json")
+        home.join(".config").join("vampirat-anti-dpi").join("config.json")
     }
 
     /// Get system config path
     pub fn system_config_path() -> PathBuf {
-        PathBuf::from("/etc/vampirat/config.json")
+        PathBuf::from("/etc/vampirat-anti-dpi/config.json")
     }
 
     /// Apply environment variable overrides
@@ -194,7 +194,7 @@ pub struct RepositoryConfig {
 impl Default for RepositoryConfig {
     fn default() -> Self {
         Self {
-            url: "https://api.vampirat.dev/v1/strategies".to_string(),
+            url: "https://api.example.com/v1/strategies".to_string(),
             check_updates: true,
             cache_dir: None,
             max_parallel: 4,

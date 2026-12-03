@@ -405,7 +405,7 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Self {
-            url: "https://api.vampirat.dev/v1/strategies".to_string(),
+            url: "https://api.example.com/v1/strategies".to_string(),
             cache_dir: None,
             check_updates: true,
             max_parallel: 4,
