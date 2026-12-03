@@ -35,16 +35,34 @@ vampirat-anti-dpi config --help
 
 ## Commands
 
+### General
+
 | Command | Description |
 |---------|-------------|
-| `install` | Install strategies |
-| `uninstall` | Remove strategies |
+| `install` | Install strategies or zapret2 |
+| `uninstall` | Remove strategies or zapret2 |
 | `list` | List strategies |
 | `search` | Search repository |
 | `test` | Test strategies |
 | `configure` | Manage configuration |
 | `status` | Show system status |
 | `update` | Update database |
+
+### zapret2 Management
+
+| Command | Description |
+|---------|-------------|
+| `zapret install` | Install zapret2 package |
+| `zapret remove` | Remove zapret2 |
+| `zapret start` | Start zapret2 service |
+| `zapret stop` | Stop zapret2 service |
+| `zapret restart` | Restart zapret2 service |
+| `zapret reload` | Reload zapret2 configuration |
+| `zapret status` | Show zapret2 service status |
+| `zapret profiles` | List available zapret2 profiles |
+| `zapret set-profile <name>` | Set active profile |
+| `zapret get-profile` | Show current profile |
+| `zapret apply-strategy <name> -t <target>` | Apply strategy to targets |
 
 ## Configuration
 
@@ -119,12 +137,21 @@ cargo test
 
 - Strategy discovery from remote repositories
 - Strategy testing framework
-- zapret2 integration
+
+### Implemented ✅
+
+- Project structure and build system
+- CLI command framework (clap)
+- Configuration loading and environment variable support
+- Basic logging
+- Package manager detection (pacman/yay)
+- zapret2 service control (start/stop/reload/status)
+- zapret2 installation via package managers
+- Profile management
 
 ### Not Yet Implemented 🚧
 
 - Interactive terminal UI
-- Package manager integration (yay, pacman, apt)
 - Strategy repository API
 - Actual DPI evasion functionality
 
