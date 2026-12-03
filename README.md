@@ -153,9 +153,9 @@ Configuration is stored in `~/.config/vampirat-anti-dpi/config.json`:
 
 Environment variables can also be used:
 
-- `VAMPIRAT_LOG_LEVEL`: Set log level
-- `VAMPIRAT_CONFIG`: Override config file path
-- `VAMPIRAT_REPOSITORY`: Custom repository URL
+- `VAMPIRAT_ANTI_DPI_LOG_LEVEL`: Set log level
+- `VAMPIRAT_ANTI_DPI_CONFIG`: Override config file path
+- `VAMPIRAT_ANTI_DPI_REPOSITORY`: Custom repository URL
 
 ## Strategy Types
 

@@ -84,21 +84,21 @@ impl Config {
     /// Apply environment variable overrides
     fn apply_env_vars(mut self) -> Self {
         // General settings
-        if let Ok(value) = std::env::var("VAMPIRAT_LOG_LEVEL") {
+        if let Ok(value) = std::env::var("VAMPIRAT_ANTI_DPI_LOG_LEVEL") {
             self.logging.level = value;
         }
         
-        if let Ok(value) = std::env::var("VAMPIRAT_CONFIG") {
+        if let Ok(value) = std::env::var("VAMPIRAT_ANTI_DPI_CONFIG") {
             // Override config path
         }
         
         // Zapret settings
-        if let Ok(value) = std::env::var("VAMPIRAT_ZAPRET_PATH") {
+        if let Ok(value) = std::env::var("VAMPIRAT_ANTI_DPI_ZAPRET_PATH") {
             self.zapret.path = Some(value);
         }
         
         // Repository settings
-        if let Ok(value) = std::env::var("VAMPIRAT_REPOSITORY") {
+        if let Ok(value) = std::env::var("VAMPIRAT_ANTI_DPI_REPOSITORY") {
             self.repository.url = value;
         }
         
