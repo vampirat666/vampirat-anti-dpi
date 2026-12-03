@@ -13,18 +13,18 @@ pub mod zapret;
 use anyhow::Result;
 
 /// Main library exports
-pub struct vampirat-anti-dpi {
+pub struct Vampirat {
     /// Configuration manager
     pub config: config::Config,
     /// Strategy repository
     pub strategies: strategies::Repository,
 }
 
-impl vampirat-anti-dpi {
+impl Vampirat {
     /// Create a new vampirat-anti-dpi instance with default configuration
     pub fn new() -> Result<Self> {
         Ok(Self {
-            config: config::Config::default()?,
+            config: config::Config::default(),
             strategies: strategies::Repository::new(),
         })
     }
@@ -39,7 +39,7 @@ impl vampirat-anti-dpi {
 
     /// Initialize the anti-DPI system with current configuration
     pub async fn init(&self) -> Result<zapret::ZapretManager> {
-        ZapretManager::initialize(&self.config)
+        zapret::ZapretManager::initialize(&self.config)
     }
 
     /// Discover available anti-DPI strategies

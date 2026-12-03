@@ -22,15 +22,15 @@ async fn main() -> Result<()> {
     let args = cli::Commands::parse();
 
     // Execute the selected command
-    match args {
-        cli::Commands::Install(args) => cli::install(args).await,
-        cli::Commands::Uninstall(args) => cli::uninstall(args).await,
-        cli::Commands::List(args) => cli::list(args),
-        cli::Commands::Search(args) => cli::search(args).await,
-        cli::Commands::Test(args) => cli::test(args).await,
-        cli::Commands::Configure(args) => cli::configure(args).await,
-        cli::Commands::Status(args) => cli::status(args).await,
-        cli::Commands::Update(args) => cli::update(args).await,
-        cli::Commands::Help(args) => cli::help(args),
+    match args.command {
+        cli::Command::Install(install) => cli::install(install).await,
+        cli::Command::Uninstall(uninstall) => cli::uninstall(uninstall).await,
+        cli::Command::List(list) => cli::list(list),
+        cli::Command::Search(search) => cli::search(search).await,
+        cli::Command::Test(test) => cli::test(test).await,
+        cli::Command::Configure(config) => cli::configure(config).await,
+        cli::Command::Status(status) => cli::status(status).await,
+        cli::Command::Update(update) => cli::update(update).await,
+        cli::Command::Help(help) => cli::help(help),
     }
 }

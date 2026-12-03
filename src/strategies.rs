@@ -33,7 +33,7 @@ impl Repository {
     }
 
     /// Load strategies from the repository
-    pub async fn load(&mut self, config: &strategies::Config) -> Result<()> {
+    pub async fn load(&mut self, _config: &super::config::Config) -> Result<()> {
         debug!("Loading strategies from repository");
         
         // TODO: Implement actual repository loading
@@ -217,7 +217,7 @@ impl std::str::FromStr for StrategyType {
 }
 
 /// Supported platforms
-#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub enum Platform {
     /// Linux
     Linux,

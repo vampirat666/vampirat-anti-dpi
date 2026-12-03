@@ -328,12 +328,12 @@ pub fn is_arch_linux() -> bool {
 
 /// Check if yay is available
 pub fn yay_available() -> bool {
-    is_arch_linux() && which::which("yay").is_some()
+    is_arch_linux() && which::which("yay").is_ok()
 }
 
 /// Check if pacman is available
 pub fn pacman_available() -> bool {
-    which::which("pacman").is_some()
+    which::which("pacman").is_ok()
 }
 
 #[cfg(test)]
