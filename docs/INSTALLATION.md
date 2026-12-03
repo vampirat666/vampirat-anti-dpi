@@ -50,27 +50,7 @@ cd vampirat-anti-dpi
 cargo build --release
 ```
 
-Note: You may need to install additional dependencies depending on your distribution.
-
-## Windows
-
-```bash
-git clone https://github.com/vampirat666/vampirat-anti-dpi.git
-cd vampirat-anti-dpi
-cargo build --release
-```
-
-The binary will be available at `target\release\vampirat-anti-dpi.exe`.
-
-## macOS
-
-```bash
-git clone https://github.com/vampirat666/vampirat-anti-dpi.git
-cd vampirat-anti-dpi
-cargo build --release
-```
-
-The binary will be available at `target/release/vampirat-anti-dpi`.
+**Note**: This project was developed and tested only on Arch Linux. Other distributions may require adjustments.
 
 ## Troubleshooting
 

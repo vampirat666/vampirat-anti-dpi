@@ -130,15 +130,11 @@ cargo test
 
 ## Platform Support
 
-| Platform | Build Status | Notes |
-|----------|-------------|-------|
-| Linux | ✅ | Tested on Arch Linux |
-| FreeBSD | ✅ | Builds successfully |
-| Windows | ✅ | Builds successfully |
-| macOS | ? | Builds, untested |
-| OpenBSD | ? | Builds, untested |
+| Platform | Status |
+|----------|--------|
+| Linux | ⚠️ Developed on Arch Linux only |
 
-**Note**: This project was primarily developed and tested on Arch Linux. Support for other platforms is based on the build system and may require adjustments for full functionality.
+**Note**: This project was developed and tested only on Linux (Arch Linux). Compatibility with other operating systems is unverified and may require modifications.
 
 ## License
 
