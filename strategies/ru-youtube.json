@@ -1,37 +1,18 @@
 {
   "name": "youtube-dpi-evasion",
+  "title": "YouTube DPI Evasion",
   "description": "Evasion strategies for YouTube streaming in Russia",
-  "region": "RU",
-  "type": "http",
-  "targets": ["youtube.com", "*.youtube.com", "googlevideo.com", "*.googlevideo.com"],
-  "strategies": [
-    {
-      "name": "http_obfuscate",
-      "description": "HTTP header obfuscation for video streaming",
-      "enabled": true,
-      "order": 1
-    },
-    {
-      "name": "domain_fallback",
-      "description": "Fallback to alternate domains",
-      "enabled": true,
-      "order": 2
-    },
-    {
-      "name": "certificate_fingerprint",
-      "description": "Modify TLS certificate fingerprints",
-      "enabled": true,
-      "order": 3
-    }
-  ],
-  "zapret2_config": {
-    "filter": "youtube",
-    "mode": "blacklist",
-    "blacklist": ["youtube.com", "googlevideo.com"],
-    "rewrite": "rewrite",
-    "http_fallback": "domain"
-  },
+  "strategy_type": "http",
+  "platforms": ["linux"],
+  "targets": ["youtube.com", "*.youtube.com", "googlevideo.com", "*.googlevideo.com", "ytimg.com", "*.ytimg.com"],
+  "dependencies": [],
+  "optional": [],
+  "compatible": true,
   "version": "1.0.0",
   "author": "vampirat-anti-dpi",
-  "license": "MIT"
+  "license": "MIT",
+  "tags": ["RU", "region-ru", "youtube", "video", "streaming"],
+  "region": "RU",
+  "path": null,
+  "source": null
 }

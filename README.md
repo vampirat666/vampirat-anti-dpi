@@ -35,15 +35,52 @@ vampirat-anti-dpi config --help
 
 ## Commands
 
-### General
+### Strategy Management
 
 | Command | Description |
 |---------|-------------|
-| `install` | Install strategies or zapret2 |
+| `install [name]` | Install strategy(s), or list all available |
+| `install <name>` | Install a specific strategy |
+| `list` | List available strategies (RU-region first) |
+| `list --verbose` | Show detailed strategy information |
+| `list --installed` | Show installed strategies |
+| `list --available` | Show available strategies |
+| `search <query>` | Search strategies by name/description |
+| `search <query> --type <type>` | Search by type (http, tls, udp, mixed) |
+| `search <query> --os <os>` | Search by OS |
+| `test <name> -t <target>` | Test strategy against targets |
+| `uninstall <name>` | Remove strategy |
+
+### Strategy Examples
+
+```bash
+# List all available strategies
+vampirat-anti-dpi list
+
+# List Russian Federation strategies
+vampirat-anti-dpi list --verbose
+
+# Install Telegram strategy
+vampirat-anti-dpi install telegram-dpi-evasion
+
+# Install YouTube and WhatsApp strategies
+vampirat-anti-dpi install youtube-dpi-evasion whatsapp-dpi-evasion
+
+# Search for messaging strategies
+vampirat-anti-dpi search messaging
+
+# Search for TLS strategies
+vampirat-anti-dpi search --type tls
+
+# Test strategy against specific domain
+vampirat-anti-dpi test telegram-dpi-evasion -t telegram.org
+```
+
+### General Commands
+
+| Command | Description |
+|---------|-------------|
 | `uninstall` | Remove strategies or zapret2 |
-| `list` | List strategies |
-| `search` | Search repository |
-| `test` | Test strategies |
 | `configure` | Manage configuration |
 | `status` | Show system status |
 | `update` | Update database |
@@ -132,22 +169,20 @@ cargo test
 - CLI command framework (clap)
 - Configuration loading and environment variable support
 - Basic logging
-
-### In Progress 🔧
-
-- Strategy discovery from remote repositories
-- Strategy testing framework
-
-### Implemented ✅
-
-- Project structure and build system
-- CLI command framework (clap)
-- Configuration loading and environment variable support
-- Basic logging
 - Package manager detection (pacman/yay)
 - zapret2 service control (start/stop/reload/status)
 - zapret2 installation via package managers
 - Profile management
+- Local strategy repository (JSON files)
+- Strategy search and filtering
+- Strategy application to zapret2
+- Russian Federation-specific strategies (Telegram, YouTube, WhatsApp)
+
+### In Progress 🔧
+
+- Remote strategy repository fetching
+- Strategy testing framework
+- Strategy application verification
 
 ### Not Yet Implemented 🚧
 

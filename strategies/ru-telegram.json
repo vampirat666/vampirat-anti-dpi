@@ -1,42 +1,18 @@
 {
   "name": "telegram-dpi-evasion",
+  "title": "Telegram DPI Evasion",
   "description": "Evasion strategies specifically for Telegram DPI detection in Russia",
-  "region": "RU",
-  "type": "mixed",
-  "targets": ["telegram.org", "telegram.me", "*.telegram.org"],
-  "strategies": [
-    {
-      "name": "fragment",
-      "description": "Fragment packets to evade deep packet inspection",
-      "enabled": true,
-      "order": 1
-    },
-    {
-      "name": "randomize_port",
-      "description": "Use random ports to avoid port-based blocking",
-      "enabled": true,
-      "order": 2
-    },
-    {
-      "name": "obfuscate_headers",
-      "description": "Obfuscate HTTP headers to avoid signature detection",
-      "enabled": true,
-      "order": 3
-    },
-    {
-      "name": "delay_packet",
-      "description": "Add artificial delays to break DPI timing analysis",
-      "enabled": false,
-      "order": 4
-    }
-  ],
-  "zapret2_config": {
-    "filter": "telegram",
-    "mode": "blacklist",
-    "blacklist": ["telegram.org", "telegram.me"],
-    "rewrite": "rewrite"
-  },
+  "strategy_type": "mixed",
+  "platforms": ["linux"],
+  "targets": ["telegram.org", "telegram.me", "*.telegram.org", "*.telegramcdn.com"],
+  "dependencies": [],
+  "optional": [],
+  "compatible": true,
   "version": "1.0.0",
   "author": "vampirat-anti-dpi",
-  "license": "MIT"
+  "license": "MIT",
+  "tags": ["RU", "region-ru", "telegram", "messaging"],
+  "region": "RU",
+  "path": null,
+  "source": null
 }

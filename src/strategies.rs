@@ -4,16 +4,53 @@
 //! Supports loading strategies from local files and remote repositories.
 
 use anyhow::{Context, Result};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::HashMap;
-use std::fs;
 use std::fmt;
+use std::fs;
 use std::path::Path;
 use std::time::Duration;
 use tracing::{debug, info, warn};
 
 /// Local strategy directory path
 const STRATEGY_LOCAL_PATH: &str = "strategies";
+
+/// Deserialize StrategyType from string
+fn deserialize_strategy_type<'de, D>(deserializer: D) -> Result<StrategyType, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let s = String::deserialize(deserializer)?;
+    s.parse().map_err(serde::de::Error::custom)
+}
+
+/// Deserialize Vec<Platform> from Vec<String>
+fn deserialize_platforms<'de, D>(deserializer: D) -> Result<Vec<Platform>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let strings = Vec::<String>::deserialize(deserializer)?;
+    let mut platforms = Vec::new();
+    
+    for s in strings {
+        match s.parse::<Platform>() {
+            Ok(p) => platforms.push(p),
+            Err(_) => {
+                // Try to parse as case-insensitive match
+                let lower = s.to_lowercase();
+                if lower == "linux" { platforms.push(Platform::Linux); }
+                else if lower == "darwin" || lower == "macos" { platforms.push(Platform::Darwin); }
+                else if lower == "windows" { platforms.push(Platform::Windows); }
+                else if lower == "freebsd" { platforms.push(Platform::FreeBSD); }
+                else if lower == "openbsd" { platforms.push(Platform::OpenBSD); }
+                else if lower == "netbsd" { platforms.push(Platform::NetBSD); }
+                else { return Err(serde::de::Error::custom(format!("Unknown platform: {}", s))); }
+            }
+        }
+    }
+    
+    Ok(platforms)
+}
 
 /// Strategy repository - manages all available strategies
 pub struct Repository {
@@ -273,9 +310,11 @@ pub struct Strategy {
     pub description: String,
     
     /// Strategy type (http, tls, udp, mixed, custom)
+    #[serde(deserialize_with = "deserialize_strategy_type")]
     pub strategy_type: StrategyType,
     
     /// Target platforms
+    #[serde(deserialize_with = "deserialize_platforms")]
     pub platforms: Vec<Platform>,
     
     /// Target domains for this strategy
