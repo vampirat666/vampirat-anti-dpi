@@ -3,11 +3,10 @@
 //! A cross-platform tool for discovering anti-DPI strategies, inspired by pnpm and pip.
 //! Provides a unified CLI interface for managing zapret2 DPI evasion configurations.
 
-mod cli;
-
 use anyhow::Result;
 use clap::Parser;
 use tracing_subscriber;
+use vampirat_anti_dpi::{cli, common, config, strategies, zapret};
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -25,6 +24,7 @@ async fn main() -> Result<()> {
     match args.command {
         cli::Command::Install(install) => cli::install(install).await,
         cli::Command::Uninstall(uninstall) => cli::uninstall(uninstall).await,
+        cli::Command::Zapret(zapret) => cli::zapret(zapret).await,
         cli::Command::List(list) => cli::list(list),
         cli::Command::Search(search) => cli::search(search).await,
         cli::Command::Test(test) => cli::test(test).await,

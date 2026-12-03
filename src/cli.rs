@@ -33,11 +33,14 @@ pub struct Commands {
 /// Available commands
 #[derive(Subcommand, Debug)]
 pub enum Command {
-    /// Install anti-DPI strategies or the zapret2 package
+    /// Install zapret2 and anti-DPI strategies
     Install(InstallArgs),
 
-    /// Uninstall anti-DPI strategies
+    /// Uninstall anti-DPI strategies or zapret2
     Uninstall(UninstallArgs),
+
+    /// Manage zapret2 service
+    Zapret(ZapretArgs),
 
     /// List available strategies and installed packages
     List(ListArgs),
@@ -95,6 +98,60 @@ pub struct UninstallArgs {
     /// Remove only the strategy, keep zapret2
     #[arg(long)]
     pub no_remove_zapret: bool,
+}
+
+/// Zapret2 management arguments
+#[derive(Parser, Debug)]
+pub struct ZapretArgs {
+    #[command(subcommand)]
+    pub command: ZapretCommand,
+}
+
+/// Zapret2 subcommands
+#[derive(Subcommand, Debug)]
+pub enum ZapretCommand {
+    /// Install zapret2
+    Install,
+
+    /// Remove zapret2
+    Remove,
+
+    /// Start zapret2 service
+    Start,
+
+    /// Stop zapret2 service
+    Stop,
+
+    /// Restart zapret2 service
+    Restart,
+
+    /// Reload zapret2 configuration
+    Reload,
+
+    /// Show zapret2 service status
+    Status,
+
+    /// List available zapret2 profiles
+    Profiles,
+
+    /// Set active zapret2 profile
+    SetProfile {
+        /// Profile name
+        name: String,
+    },
+
+    /// Show active zapret2 profile
+    GetProfile,
+
+    /// Apply a strategy
+    ApplyStrategy {
+        /// Strategy name
+        name: String,
+
+        /// Target domain(s)
+        #[arg(name = "target", short = 't')]
+        targets: Vec<String>,
+    },
 }
 
 /// List arguments
@@ -232,110 +289,22 @@ pub struct HelpArgs {
     pub command: Option<String>,
 }
 
-/// Main entry point for CLI execution
-pub async fn main() -> Result<()> {
-    let args = Commands::parse();
-    let cmd = match args.command {
-        Command::Install(install) => install.into(),
-        Command::Uninstall(uninstall) => uninstall.into(),
-        Command::List(list) => list.into(),
-        Command::Search(search) => search.into(),
-        Command::Test(test) => test.into(),
-        Command::Configure(config) => config.into(),
-        Command::Status(status) => status.into(),
-        Command::Update(update) => update.into(),
-        Command::Help(help) => help.into(),
-    };
-
-    match cmd {
-        CliCommand::Install(args) => install(args).await,
-        CliCommand::Uninstall(args) => uninstall(args).await,
-        CliCommand::List(args) => list(args),
-        CliCommand::Search(args) => search(args).await,
-        CliCommand::Test(args) => test(args).await,
-        CliCommand::Configure(args) => configure(args).await,
-        CliCommand::Status(args) => status(args).await,
-        CliCommand::Update(args) => update(args).await,
-        CliCommand::Help(args) => help(args),
-    }
-}
 
 /// Convert InstallArgs to CliCommand
-impl From<InstallArgs> for CliCommand {
-    fn from(args: InstallArgs) -> Self {
-        CliCommand::Install(args)
-    }
-}
 
 /// Convert UninstallArgs to CliCommand
-impl From<UninstallArgs> for CliCommand {
-    fn from(args: UninstallArgs) -> Self {
-        CliCommand::Uninstall(args)
-    }
-}
 
 /// Convert ListArgs to CliCommand
-impl From<ListArgs> for CliCommand {
-    fn from(args: ListArgs) -> Self {
-        CliCommand::List(args)
-    }
-}
 
 /// Convert SearchArgs to CliCommand
-impl From<SearchArgs> for CliCommand {
-    fn from(args: SearchArgs) -> Self {
-        CliCommand::Search(args)
-    }
-}
 
 /// Convert TestArgs to CliCommand
-impl From<TestArgs> for CliCommand {
-    fn from(args: TestArgs) -> Self {
-        CliCommand::Test(args)
-    }
-}
 
 /// Convert ConfigArgs to CliCommand
-impl From<ConfigArgs> for CliCommand {
-    fn from(args: ConfigArgs) -> Self {
-        CliCommand::Configure(args)
-    }
-}
 
 /// Convert StatusArgs to CliCommand
-impl From<StatusArgs> for CliCommand {
-    fn from(args: StatusArgs) -> Self {
-        CliCommand::Status(args)
-    }
-}
 
 /// Convert UpdateArgs to CliCommand
-impl From<UpdateArgs> for CliCommand {
-    fn from(args: UpdateArgs) -> Self {
-        CliCommand::Update(args)
-    }
-}
-
-/// Convert HelpArgs to CliCommand
-impl From<HelpArgs> for CliCommand {
-    fn from(args: HelpArgs) -> Self {
-        CliCommand::Help(args)
-    }
-}
-
-/// Unified command enum
-#[derive(Debug)]
-pub enum CliCommand {
-    Install(InstallArgs),
-    Uninstall(UninstallArgs),
-    List(ListArgs),
-    Search(SearchArgs),
-    Test(TestArgs),
-    Configure(ConfigArgs),
-    Status(StatusArgs),
-    Update(UpdateArgs),
-    Help(HelpArgs),
-}
 
 /// Execute the install command
 pub async fn install(args: InstallArgs) -> Result<()> {
@@ -391,6 +360,165 @@ pub async fn status(args: StatusArgs) -> Result<()> {
     Ok(())
 }
 
+/// Execute the zapret command
+pub async fn zapret(args: ZapretArgs) -> Result<()> {
+    match args.command {
+        ZapretCommand::Install => {
+            tracing::info!("Installing zapret2");
+            match crate::zapret::ZapretManager::install() {
+                Ok(msg) => {
+                    println!("{}", msg);
+                    Ok(())
+                }
+                Err(e) => {
+                    tracing::error!("Failed to install zapret2: {}", e);
+                    Err(e)
+                }
+            }
+        }
+        ZapretCommand::Remove => {
+            tracing::info!("Removing zapret2");
+            match crate::zapret::ZapretManager::remove() {
+                Ok(msg) => {
+                    println!("{}", msg);
+                    Ok(())
+                }
+                Err(e) => {
+                    tracing::error!("Failed to remove zapret2: {}", e);
+                    Err(e)
+                }
+            }
+        }
+        ZapretCommand::Start => {
+            tracing::info!("Starting zapret2");
+            match crate::zapret::ZapretManager::start().await {
+                Ok(_) => {
+                    println!("zapret2 started successfully");
+                    Ok(())
+                }
+                Err(e) => {
+                    tracing::error!("Failed to start zapret2: {}", e);
+                    Err(e)
+                }
+            }
+        }
+        ZapretCommand::Stop => {
+            tracing::info!("Stopping zapret2");
+            match crate::zapret::ZapretManager::stop().await {
+                Ok(_) => {
+                    println!("zapret2 stopped");
+                    Ok(())
+                }
+                Err(e) => {
+                    tracing::error!("Failed to stop zapret2: {}", e);
+                    Err(e)
+                }
+            }
+        }
+        ZapretCommand::Restart => {
+            tracing::info!("Restarting zapret2");
+            match crate::zapret::ZapretManager::stop().await {
+                Ok(_) => {
+                    match crate::zapret::ZapretManager::start().await {
+                        Ok(_) => {
+                            println!("zapret2 restarted");
+                            Ok(())
+                        }
+                        Err(e) => {
+                            tracing::error!("Failed to start zapret2: {}", e);
+                            Err(e)
+                        }
+                    }
+                }
+                Err(e) => {
+                    tracing::error!("Failed to stop zapret2: {}", e);
+                    Err(e)
+                }
+            }
+        }
+        ZapretCommand::Reload => {
+            tracing::info!("Reloading zapret2");
+            match crate::zapret::ZapretManager::reload().await {
+                Ok(_) => {
+                    println!("zapret2 configuration reloaded");
+                    Ok(())
+                }
+                Err(e) => {
+                    tracing::error!("Failed to reload zapret2: {}", e);
+                    Err(e)
+                }
+            }
+        }
+        ZapretCommand::Status => {
+            tracing::info!("Getting zapret2 status");
+            match crate::zapret::ZapretManager::status() {
+                Ok(status) => {
+                    println!("zapret2 status:\n{}", status);
+                    Ok(())
+                }
+                Err(e) => {
+                    tracing::error!("Failed to get zapret2 status: {}", e);
+                    Err(e)
+                }
+            }
+        }
+        ZapretCommand::Profiles => {
+            tracing::info!("Listing zapret2 profiles");
+            match crate::zapret::ZapretManager::list_profiles() {
+                Ok(profiles) => {
+                    println!("Available profiles:");
+                    for profile in profiles {
+                        println!("  - {}", profile);
+                    }
+                    Ok(())
+                }
+                Err(e) => {
+                    tracing::error!("Failed to list profiles: {}", e);
+                    Err(e)
+                }
+            }
+        }
+        ZapretCommand::SetProfile { name } => {
+            tracing::info!("Setting profile to: {}", name);
+            match crate::zapret::ZapretManager::set_profile(&name) {
+                Ok(_) => {
+                    println!("Profile set to: {}", name);
+                    Ok(())
+                }
+                Err(e) => {
+                    tracing::error!("Failed to set profile: {}", e);
+                    Err(e)
+                }
+            }
+        }
+        ZapretCommand::GetProfile => {
+            tracing::info!("Getting active profile");
+            match crate::zapret::ZapretManager::get_profile() {
+                Ok(profile) => {
+                    println!("Active profile: {}", profile);
+                    Ok(())
+                }
+                Err(e) => {
+                    tracing::error!("Failed to get active profile: {}", e);
+                    Err(e)
+                }
+            }
+        }
+        ZapretCommand::ApplyStrategy { name, targets } => {
+            tracing::info!("Applying strategy: {} to targets: {:?}", name, targets);
+            match crate::zapret::ZapretManager::apply_strategy(&name, &targets) {
+                Ok(_) => {
+                    println!("Strategy {} applied to {:?}", name, targets);
+                    Ok(())
+                }
+                Err(e) => {
+                    tracing::error!("Failed to apply strategy: {}", e);
+                    Err(e)
+                }
+            }
+        }
+    }
+}
 /// Execute the update command
 pub async fn update(args: UpdateArgs) -> Result<()> {
     tracing::info!("Updating vampirat-anti-dpi");

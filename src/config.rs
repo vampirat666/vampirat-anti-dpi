@@ -13,6 +13,8 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use crate::common;
+
 /// Main configuration structure
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Config {
@@ -328,12 +330,12 @@ pub fn is_arch_linux() -> bool {
 
 /// Check if yay is available
 pub fn yay_available() -> bool {
-    is_arch_linux() && which::which("yay").is_ok()
+    common::yay_available()
 }
 
 /// Check if pacman is available
 pub fn pacman_available() -> bool {
-    which::which("pacman").is_ok()
+    common::pacman_available()
 }
 
 #[cfg(test)]

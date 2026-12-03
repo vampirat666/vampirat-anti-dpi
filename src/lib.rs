@@ -5,10 +5,15 @@
 //! - Discovering and testing anti-DPI strategies automatically
 //! - Installing and configuring anti-DPI solutions
 
-pub mod cli;
+pub mod common;
 pub mod config;
 pub mod strategies;
 pub mod zapret;
+pub mod cli;
+// pub mod ui; // TODO: Enable when UI implementation is complete
+
+// #[cfg(feature = "ui")]
+// pub mod ui;
 
 use anyhow::Result;
 

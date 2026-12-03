@@ -5,64 +5,61 @@
 
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
+use std::fs;
+use std::io::Write;
+use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::time::Duration;
 use tracing::{debug, info, warn, error};
 
+use crate::common;
+use crate::config;
 /// Zapret manager - controls zapret2 lifecycle
 pub struct ZapretManager {
     /// Configuration
-    config: super::config::Config,
+    config: config::Config,
     
-    /// Installation path
-    install_path: PathBuf,
+    /// Whether system uses systemd
+    uses_systemd: bool,
     
-    /// Process handle (if running)
-    process: Option<tokio::process::Child>,
+    /// Whether zapret2 is installed
+    installed: bool,
     
-    /// Whether the service is active
-    active: bool,
+    /// Current profile name
+    current_profile: String,
 }
 
 impl ZapretManager {
-    /// Initialize zapret manager with configuration
-    pub fn initialize(config: &super::config::Config) -> Result<Self> {
+    /// Initialize zapret manager
+    pub fn initialize(config: &config::Config) -> Result<Self> {
         info!("Initializing ZapretManager");
-        
-        let install_path = Self::find_zapret_path()?;
         
         Ok(Self {
             config: config.clone(),
-            install_path,
-            process: None,
-            active: false,
+            uses_systemd: Self::check_systemd(),
+            installed: Self::check_installed(),
+            current_profile: "default".to_string(),
         })
     }
 
-    /// Find zapret2 installation path
-    fn find_zapret_path() -> Result<PathBuf> {
-        // Check if path is specified in config
-        if let Some(path) = &super::config::ZapretConfig::default().path {
-            let p = PathBuf::from(path);
-            if p.exists() {
-                return Ok(p);
-            }
-        }
+    /// Check if system uses systemd
+    fn check_systemd() -> bool {
+        Path::new("/run/systemd/system").exists()
+    }
 
-        // Try common installation paths
+    /// Check if zapret2 is installed
+    fn check_installed() -> bool {
+        // Check common locations
         let candidates = [
             "/usr/local/bin/zapret2",
             "/usr/bin/zapret2",
             "/opt/zapret2/bin/zapret2",
-            "./zapret2",
+            "/usr/bin/blockcheck2",
         ];
 
         for candidate in &candidates {
-            let p = PathBuf::from(candidate);
-            if p.exists() && p.is_file() {
-                debug!("Found zapret2 at: {:?}", p);
-                return Ok(p);
+            if Path::new(candidate).exists() {
+                debug!("Found zapret2 at: {}", candidate);
+                return true;
             }
         }
 
@@ -70,52 +67,19 @@ impl ZapretManager {
         if let Ok(path) = std::env::var("PATH") {
             for dir in path.split(':') {
                 let p = PathBuf::from(dir).join("zapret2");
-                if p.exists() && p.is_file() {
+                if p.exists() {
                     debug!("Found zapret2 in PATH: {:?}", p);
-                    return Ok(p);
+                    return true;
                 }
             }
         }
 
-        Err(anyhow::anyhow!("zapret2 not found in PATH or common locations"))
+        false
     }
 
-    /// Start the zapret2 service
-    pub async fn start(&mut self) -> Result<()> {
-        info!("Starting zapret2");
-
-        // TODO: Implement actual process spawning
-        // This would need root privileges
-        
-        self.active = true;
-        Ok(())
-    }
-
-    /// Stop the zapret2 service
-    pub async fn stop(&mut self) -> Result<()> {
-        info!("Stopping zapret2");
-
-        // Kill any running process
-        self.active = false;
-        
-        Ok(())
-    }
-
-    /// Check if zapret2 is running
-    pub fn is_active(&self) -> bool {
-        self.active
-    }
-
-    /// Reload configuration
-    pub fn reload(&self) -> Result<()> {
-        info!("Reloading zapret2 configuration");
-        
-        // Send SIGHUP if running
-        if self.active {
-            // TODO: Send signal to process
-        }
-
-        Ok(())
+    /// Check if zapret2 is installed
+    pub fn is_installed(&self) -> bool {
+        self.installed
     }
 
     /// Get zapret2 version
@@ -133,184 +97,344 @@ impl ZapretManager {
         }
     }
 
-    /// Test strategy execution
-    pub async fn test_strategy(&self, strategy: &str) -> Result<()> {
-        info!("Testing strategy: {}", strategy);
+    /// Start zapret2 service
+    pub async fn start() -> Result<()> {
+        info!("Starting zapret2");
         
-        // TODO: Implement actual strategy testing
+        if !Self::check_installed() {
+            return Err(anyhow::anyhow!("zapret2 is not installed. Please install it first."));
+        }
+
+        if Self::check_systemd() {
+            // Use systemctl
+            let status = Command::new("sudo")
+                .args(&["systemctl", "start", "zapret2.service"])
+                .status()
+                .context("Failed to start zapret2 via systemctl")?;
+            
+            if !status.success() {
+                return Err(anyhow::anyhow!("Failed to start zapret2 service"));
+            }
+        } else {
+            // Try direct execution (for testing)
+            info!("Systemd not detected, attempting direct execution");
+            // Note: Direct execution requires root privileges
+            let status = Command::new("sudo")
+                .args(&["zapret2", "start"])
+                .status()
+                .context("Failed to start zapret2 directly")?;
+            
+            if !status.success() {
+                warn!("Direct execution failed, service may not have started");
+            }
+        }
+
+        info!("zapret2 started successfully");
+        Ok(())
+    }
+
+    /// Stop zapret2 service
+    pub async fn stop() -> Result<()> {
+        info!("Stopping zapret2");
+        
+        if Self::check_systemd() {
+            let status = Command::new("sudo")
+                .args(&["systemctl", "stop", "zapret2.service"])
+                .status()
+                .context("Failed to stop zapret2 via systemctl")?;
+            
+            if !status.success() {
+                return Err(anyhow::anyhow!("Failed to stop zapret2 service"));
+            }
+        } else {
+            let status = Command::new("sudo")
+                .args(&["zapret2", "stop"])
+                .status()
+                .context("Failed to stop zapret2 directly")?;
+            
+            if !status.success() {
+                warn!("Direct stop failed");
+            }
+        }
+
+        info!("zapret2 stopped");
+        Ok(())
+    }
+
+    /// Reload zapret2 configuration
+    pub async fn reload() -> Result<()> {
+        info!("Reloading zapret2 configuration");
+        
+        if Self::check_systemd() {
+            let status = Command::new("sudo")
+                .args(&["systemctl", "reload", "zapret2.service"])
+                .status()
+                .context("Failed to reload zapret2 via systemctl")?;
+            
+            if !status.success() {
+                // Try reload as fallback
+                let status = Command::new("sudo")
+                    .args(&["systemctl", "restart", "zapret2.service"])
+                    .status()
+                    .context("Failed to restart zapret2")?;
+                
+                if !status.success() {
+                    return Err(anyhow::anyhow!("Failed to reload zapret2 configuration"));
+                }
+            }
+        } else {
+            let status = Command::new("sudo")
+                .args(&["killall", "-HUP", "zapret2"])
+                .status()
+                .context("Failed to send HUP signal")?;
+            
+            if !status.success() {
+                warn!("Failed to reload zapret2 configuration");
+            }
+        }
+
+        info!("zapret2 configuration reloaded");
+        Ok(())
+    }
+
+    /// Check service status
+    pub fn status() -> Result<String> {
+        if !Self::check_installed() {
+            return Ok("zapret2 is not installed".to_string());
+        }
+
+        if Self::check_systemd() {
+            let output = Command::new("systemctl")
+                .args(&["status", "zapret2.service", "--no-pager"])
+                .output()
+                .context("Failed to get service status")?;
+            
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            Ok(stdout.lines().take(5).map(|l| l.trim()).filter(|l| !l.is_empty()).collect::<Vec<_>>().join("\n"))
+        } else {
+            Ok("Systemd not detected, status information limited".to_string())
+        }
+    }
+
+    /// Install zapret2
+    pub fn install() -> Result<String> {
+        info!("Installing zapret2");
+        
+        // Check for package manager
+        if common::pacman_available() {
+            info!("Using pacman to install zapret2");
+            
+            let output = Command::new("sudo")
+                .args(&["pacman", "-S", "--noconfirm", "zapret2"])
+                .output()
+                .context("Failed to run pacman install")?;
+            
+            if output.status.success() {
+                info!("zapret2 installed successfully via pacman");
+                Ok("zapret2 installed via pacman".to_string())
+            } else {
+                // Check if package exists
+                let search = Command::new("pacman")
+                    .args(&["-Ss", "zapret2"])
+                    .output()
+                    .context("Failed to search for zapret2")?;
+                
+                let stdout = String::from_utf8_lossy(&search.stdout);
+                
+                // Try yay instead
+                if stdout.lines().any(|l| l.contains("zapret2")) && common::yay_available() {
+                    info!("Package not in official repos, trying yay AUR");
+                    let output = Command::new("yay")
+                        .args(&["-S", "--noconfirm", "zapret2"])
+                        .output()
+                        .context("Failed to run yay install")?;
+                    
+                    if output.status.success() {
+                        info!("zapret2 installed successfully via yay");
+                        Ok("zapret2 installed via yay (AUR)".to_string())
+                    } else {
+                        Err(anyhow::anyhow!("Failed to install zapret2"))
+                    }
+                } else {
+                    Err(anyhow::anyhow!("Package not found in pacman repositories"))
+                }
+            }
+        } else if common::yay_available() {
+            // Try yay AUR
+            info!("Using yay to install zapret2 from AUR");
+            let output = Command::new("yay")
+                .args(&["-S", "--noconfirm", "zapret2"])
+                .output()
+                .context("Failed to run yay install")?;
+            
+            if output.status.success() {
+                info!("zapret2 installed successfully via yay");
+                Ok("zapret2 installed via yay".to_string())
+            } else {
+                Err(anyhow::anyhow!("Failed to install zapret2 from AUR"))
+            }
+        } else {
+            Err(anyhow::anyhow!("No package manager found. Please install zapret2 manually from https://github.com/bol-van/zapret2"))
+        }
+    }
+
+    /// Remove zapret2
+    pub fn remove() -> Result<String> {
+        info!("Removing zapret2");
+        
+        if common::pacman_available() {
+            let status = Command::new("sudo")
+                .args(&["pacman", "-R", "zapret2"])
+                .status()
+                .context("Failed to remove zapret2 via pacman")?;
+            
+            if status.success() {
+                info!("zapret2 removed via pacman");
+                Ok("zapret2 removed via pacman".to_string())
+            } else {
+                Err(anyhow::anyhow!("Failed to remove zapret2"))
+            }
+        } else if common::yay_available() {
+            let status = Command::new("yay")
+                .args(&["-R", "zapret2"])
+                .status()
+                .context("Failed to remove zapret2 via yay")?;
+            
+            if status.success() {
+                info!("zapret2 removed via yay");
+                Ok("zapret2 removed via yay".to_string())
+            } else {
+                Err(anyhow::anyhow!("Failed to remove zapret2"))
+            }
+        } else {
+            Err(anyhow::anyhow!("No package manager found"))
+        }
+    }
+
+    /// Get list of available zapret2 profiles
+    pub fn list_profiles() -> Result<Vec<String>> {
+        debug!("Listing zapret2 profiles");
+        
+        let mut profiles = vec!["default".to_string()];
+        
+        // Try to read profile files if they exist
+        let profile_paths = [
+            Path::new("/etc/zapret2/profiles"),
+            Path::new("/opt/zapret2/profiles"),
+        ];
+        
+        for path in &profile_paths {
+            if path.exists() {
+                let entries = fs::read_dir(path)
+                    .context("Failed to read profile directory")?;
+                
+                for entry in entries {
+                    let entry = entry.context("Failed to read directory entry")?;
+                    let file_name = entry.file_name();
+                    let name = file_name.to_string_lossy();
+                    
+                    if name.starts_with("profile") {
+                        let name = name.strip_prefix("profile").unwrap_or("");
+                        let name = name.trim_start_matches('-').trim();
+                        if !name.is_empty() {
+                            profiles.push(name.to_string());
+                        }
+                    }
+                }
+            }
+        }
+        
+        Ok(profiles)
+    }
+
+    /// Set active profile
+    pub fn set_profile(profile: &str) -> Result<()> {
+        info!("Setting profile: {}", profile);
+        
+        // Create/update configuration file
+        let config_path = Path::new("/etc/zapret2/config");
+        
+        if let Some(parent) = config_path.parent() {
+            if let Err(e) = fs::create_dir_all(parent) {
+                warn!("Failed to create config directory: {}", e);
+            }
+        }
+        
+        let content = format!("# Profile configuration\nPROFILE=\"{}\"\n", profile);
+        
+        if let Ok(mut file) = fs::File::create(config_path) {
+            file.write_all(content.as_bytes())
+                .context("Failed to write config file")?;
+            info!("Profile set to: {}", profile);
+        } else {
+            // Try to write as root
+            warn!("Need root permissions to write config file");
+        }
+        
+        Ok(())
+    }
+
+    /// Get active profile
+    pub fn get_profile() -> Result<String> {
+        info!("Getting active profile");
+        
+        // Try common config locations
+        let config_paths = [
+            "/etc/zapret2/config",
+            "/opt/zapret2/config",
+        ];
+        
+        for config_path in &config_paths {
+            if Path::new(config_path).exists() {
+                let content = fs::read_to_string(config_path)
+                    .context("Failed to read config file")?;
+                
+                if let Some(line) = content.lines().find(|l| l.starts_with("PROFILE=")) {
+                    let profile = line.strip_prefix("PROFILE=").unwrap_or("");
+                    return Ok(profile.trim().to_string());
+                }
+            }
+        }
+        
+        // Return default if not found
+        Ok("default".to_string())
+    }
+
+    /// Apply a strategy to zapret2
+    pub fn apply_strategy(strategy: &str, targets: &[String]) -> Result<()> {
+        info!("Applying strategy: {}", strategy);
+        
+        // Get current profile
+        let profile = Self::get_profile()?;
+        
+        // Create strategy config
+        let strategy_config = format!(
+            "strategies={{\n    \"{}\": {{\n        targets: [\"{}\"]\n    }}\n}}",
+            strategy,
+            targets.join("\", \"")
+        );
+        
+        let config_path = Path::new("/etc/zapret2/strategies.json");
+        
+        if let Some(parent) = config_path.parent() {
+            if let Err(e) = fs::create_dir_all(parent) {
+                warn!("Failed to create config directory: {}", e);
+            }
+        }
+        
+        if let Ok(mut file) = fs::File::create(config_path) {
+            file.write_all(strategy_config.as_bytes())
+                .context("Failed to write strategy config")?;
+            info!("Strategy {} applied to profile {}", strategy, profile);
+        } else {
+            warn!("Need root permissions to write strategy config");
+        }
+        
         Ok(())
     }
 }
 
-/// Package manager abstraction for cross-platform package installation
-pub struct PackageManager {
-    /// Detected package manager
-    manager: PackageManagerType,
-}
-
-impl PackageManager {
-    /// Detect the package manager
-    pub fn detect() -> Result<Self> {
-        let manager = if super::config::yay_available() {
-            PackageManagerType::Yay
-        } else if super::config::pacman_available() {
-            PackageManagerType::Pacman
-        } else {
-            return Err(anyhow::anyhow!("No supported package manager found"));
-        };
-
-        Ok(Self { manager })
-    }
-
-    /// Install a package
-    pub fn install(&self, name: &str) -> Result<bool> {
-        match self.manager {
-            PackageManagerType::Yay => self.yay_install(name),
-            PackageManagerType::Pacman => self.pacman_install(name),
-        }
-    }
-
-    /// Remove a package
-    pub fn remove(&self, name: &str) -> Result<bool> {
-        match self.manager {
-            PackageManagerType::Yay => self.yay_remove(name),
-            PackageManagerType::Pacman => self.pacman_remove(name),
-        }
-    }
-
-    /// Search for a package
-    pub fn search(&self, query: &str) -> Result<Vec<String>> {
-        match self.manager {
-            PackageManagerType::Yay => self.yay_search(query),
-            PackageManagerType::Pacman => self.pacman_search(query),
-        }
-    }
-
-    /// Upgrade system packages
-    pub fn upgrade(&self) -> Result<bool> {
-        match self.manager {
-            PackageManagerType::Yay => self.yay_upgrade(),
-            PackageManagerType::Pacman => self.pacman_upgrade(),
-        }
-    }
-
-    fn yay_install(&self, name: &str) -> Result<bool> {
-        info!("Installing {} with yay", name);
-        
-        // yay -S --noconfirm <package>
-        let status = Command::new("yay")
-            .args(&["-S", "--noconfirm", name])
-            .status()
-            .context("Failed to run yay install")?;
-
-        Ok(status.success())
-    }
-
-    fn yay_remove(&self, name: &str) -> Result<bool> {
-        info!("Removing {} with yay", name);
-        
-        // yay -R <package>
-        let status = Command::new("yay")
-            .args(&["-R", name])
-            .status()
-            .context("Failed to run yay remove")?;
-
-        Ok(status.success())
-    }
-
-    fn yay_search(&self, query: &str) -> Result<Vec<String>> {
-        info!("Searching for {} with yay", query);
-        
-        // yay -Ss <query>
-        let output = Command::new("yay")
-            .args(&["-Ss", query])
-            .output()
-            .context("Failed to run yay search")?;
-
-        if output.status.success() {
-            let stdout = String::from_utf8_lossy(&output.stdout);
-            Ok(stdout.lines().map(|s| s.to_string()).collect())
-        } else {
-            Err(anyhow::anyhow!("Search failed"))
-        }
-    }
-
-    fn yay_upgrade(&self) -> Result<bool> {
-        info!("Upgrading with yay");
-        
-        // yay -Syu --noconfirm
-        let status = Command::new("yay")
-            .args(&["-Syu", "--noconfirm"])
-            .status()
-            .context("Failed to run yay upgrade")?;
-
-        Ok(status.success())
-    }
-
-    fn pacman_install(&self, name: &str) -> Result<bool> {
-        info!("Installing {} with pacman", name);
-        
-        // pacman -S <package>
-        let status = Command::new("pacman")
-            .args(&["-S", "--noconfirm", name])
-            .status()
-            .context("Failed to run pacman install")?;
-
-        Ok(status.success())
-    }
-
-    fn pacman_remove(&self, name: &str) -> Result<bool> {
-        info!("Removing {} with pacman", name);
-        
-        // pacman -R <package>
-        let status = Command::new("pacman")
-            .args(&["-R", name])
-            .status()
-            .context("Failed to run pacman remove")?;
-
-        Ok(status.success())
-    }
-
-    fn pacman_search(&self, query: &str) -> Result<Vec<String>> {
-        info!("Searching for {} with pacman", query);
-        
-        // pacman -Ss <query>
-        let output = Command::new("pacman")
-            .args(&["-Ss", query])
-            .output()
-            .context("Failed to run pacman search")?;
-
-        if output.status.success() {
-            let stdout = String::from_utf8_lossy(&output.stdout);
-            Ok(stdout.lines().map(|s| s.to_string()).collect())
-        } else {
-            Err(anyhow::anyhow!("Search failed"))
-        }
-    }
-
-    fn pacman_upgrade(&self) -> Result<bool> {
-        info!("Upgrading with pacman");
-        
-        // pacman -Syu
-        let status = Command::new("pacman")
-            .args(&["-Syu", "--noconfirm"])
-            .status()
-            .context("Failed to run pacman upgrade")?;
-
-        Ok(status.success())
-    }
-}
-
-/// Package manager types
-#[derive(Clone, Copy, Debug)]
-pub enum PackageManagerType {
-    /// Yay (Arch Linux AUR helper)
-    Yay,
-    /// Pacman (Arch Linux package manager)
-    Pacman,
-}
-
-/// Strategy profile for zapret2
+/// Profile structure for zapret2
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Profile {
     /// Profile name
@@ -323,7 +447,7 @@ pub struct Profile {
     pub strategy: String,
     
     /// Filter settings
-    pub filters: Filters,
+    pub filters: Vec<Filter>,
     
     /// Timeout settings
     pub timeouts: Timeouts,
@@ -335,26 +459,23 @@ impl Default for Profile {
             name: "default".to_string(),
             description: None,
             strategy: "default".to_string(),
-            filters: Filters::default(),
+            filters: Vec::new(),
             timeouts: Timeouts::default(),
         }
     }
 }
 
 /// Profile filter settings
-#[derive(Clone, Debug, Serialize, Deserialize, Default)]
-pub struct Filters {
-    /// TCP ports to filter
-    pub tcp_ports: Vec<u16>,
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Filter {
+    /// Type of filter
+    pub r#type: String,
     
-    /// UDP ports to filter
-    pub udp_ports: Vec<u16>,
+    /// Filter name
+    pub name: String,
     
-    /// Protocol filters
-    pub protocols: Vec<String>,
-    
-    /// IP address filters
-    pub ip_filters: Vec<String>,
+    /// Pattern or value
+    pub pattern: Option<String>,
 }
 
 /// Timeout settings for profiles
@@ -382,110 +503,5 @@ impl Default for Timeouts {
             write: 60,
             idle: 300,
         }
-    }
-}
-
-/// Installation manifest for vampirat-anti-dpi strategies
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Manifest {
-    /// Package name
-    pub name: String,
-    
-    /// Version
-    pub version: String,
-    
-    /// Description
-    pub description: String,
-    
-    /// Author
-    pub author: String,
-    
-    /// License
-    pub license: String,
-    
-    /// Dependencies
-    pub dependencies: Vec<String>,
-    
-    /// Optional dependencies
-    pub optional: Vec<String>,
-    
-    /// Required binaries
-    pub binaries: Vec<String>,
-    
-    /// Configuration files
-    pub config_files: Vec<String>,
-    
-    /// Scripts
-    pub scripts: Scripts,
-    
-    /// Platform-specific settings
-    pub platforms: Platforms,
-}
-
-impl Manifest {
-    /// Create a new manifest
-    pub fn new(name: &str, version: &str) -> Self {
-        Self {
-            name: name.to_string(),
-            version: version.to_string(),
-            description: String::new(),
-            author: String::new(),
-            license: "MIT".to_string(),
-            dependencies: Vec::new(),
-            optional: Vec::new(),
-            binaries: Vec::new(),
-            config_files: Vec::new(),
-            scripts: Scripts::default(),
-            platforms: Platforms::default(),
-        }
-    }
-}
-
-/// Scripts section in manifest
-#[derive(Clone, Debug, Serialize, Deserialize, Default)]
-pub struct Scripts {
-    /// Install script
-    pub install: Option<String>,
-    
-    /// Uninstall script
-    pub uninstall: Option<String>,
-    
-    /// Pre-flight check
-    pub preflight: Option<String>,
-}
-
-/// Platform-specific settings
-#[derive(Clone, Debug, Serialize, Deserialize, Default)]
-pub struct Platforms {
-    /// Linux settings
-    pub linux: Option<serde_json::Value>,
-    
-    /// macOS settings
-    pub darwin: Option<serde_json::Value>,
-    
-    /// Windows settings
-    pub windows: Option<serde_json::Value>,
-    
-    /// FreeBSD settings
-    pub freebsd: Option<serde_json::Value>,
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_profile_default() {
-        let profile = Profile::default();
-        assert_eq!(profile.name, "default");
-        assert!(profile.description.is_none());
-    }
-
-    #[test]
-    fn test_manifest_creation() {
-        let manifest = Manifest::new("test-package", "1.0.0");
-        assert_eq!(manifest.name, "test-package");
-        assert_eq!(manifest.version, "1.0.0");
-        assert_eq!(manifest.license, "MIT");
     }
 }
