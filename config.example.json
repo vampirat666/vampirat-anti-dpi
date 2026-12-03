@@ -1,0 +1,33 @@
+{
+  "general": {
+    "log_level": "info",
+    "show_progress": true,
+    "colors": true,
+    "timeout": 30
+  },
+  "zapret": {
+    "path": null,
+    "profile": "default",
+    "use_nfqws2": true,
+    "user_id": 2147483647,
+    "debug": false,
+    "debug_file": null
+  },
+  "repository": {
+    "url": "https://api.vampirat.dev/v1/strategies",
+    "check_updates": true,
+    "cache_dir": null,
+    "max_parallel": 4
+  },
+  "logging": {
+    "level": "info",
+    "format": "text",
+    "file": null
+  },
+  "platform": {
+    "os": "linux",
+    "arch": "x86_64",
+    "wsl": false,
+    "custom": {}
+  }
+}

@@ -1,0 +1,61 @@
+# Binary and build artifacts
+/target
+**/target/
+*.rlib
+*.o
+*.so
+*.dylib
+
+# Cargo lock files
+Cargo.lock
+
+# IDE and editor files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Log files
+*.log
+logs/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Test coverage
+coverage/
+*.gcov
+*.profraw
+*.profdata
+
+# Documentation build output
+/doc/
+
+# Temporary files
+/tmp/
+temp/
+*.tmp
+*.temp
+
+# OS-specific
+Thumbs.db
+Desktop.ini
+
+# Build artifacts from specific platforms
+*.exe
+*.pdb
+*.dll
+*.so.*
+*.dylib.*
+
+# Nix and other package managers
+.nix/
+*.lock
+
+# Rust toolchain files
+rust-toolchain.toml
+rustfmt.toml
