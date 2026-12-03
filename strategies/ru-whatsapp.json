@@ -1,0 +1,37 @@
+{
+  "name": "whatsapp-dpi-evasion",
+  "description": "Evasion strategies for WhatsApp in Russia",
+  "region": "RU",
+  "type": "tls",
+  "targets": ["whatsapp.com", "*.whatsapp.com", "msg.wa.net", "*.msg.wa.net", "v.whatsapp.net", "*.v.whatsapp.net"],
+  "strategies": [
+    {
+      "name": "tls_randomize",
+      "description": "Randomize TLS extensions to avoid fingerprinting",
+      "enabled": true,
+      "order": 1
+    },
+    {
+      "name": "packet_fragment",
+      "description": "Fragment TLS packets to avoid pattern matching",
+      "enabled": true,
+      "order": 2
+    },
+    {
+      "name": "connection_delay",
+      "description": "Add delay between connection attempts",
+      "enabled": false,
+      "order": 3
+    }
+  ],
+  "zapret2_config": {
+    "filter": "whatsapp",
+    "mode": "blacklist",
+    "blacklist": ["whatsapp.com", "msg.wa.net", "v.whatsapp.net"],
+    "rewrite": "rewrite",
+    "tls_mode": "randomize"
+  },
+  "version": "1.0.0",
+  "author": "vampirat-anti-dpi",
+  "license": "MIT"
+}

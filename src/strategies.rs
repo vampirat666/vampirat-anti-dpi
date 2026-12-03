@@ -1,14 +1,19 @@
 //! Strategy management for vampirat-anti-dpi
 //!
 //! Handles discovery, testing, and management of anti-DPI strategies.
-//! Inspired by pnpm's strategy discovery approach.
+//! Supports loading strategies from local files and remote repositories.
 
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::fs;
 use std::fmt;
+use std::path::Path;
 use std::time::Duration;
 use tracing::{debug, info, warn};
+
+/// Local strategy directory path
+const STRATEGY_LOCAL_PATH: &str = "strategies";
 
 /// Strategy repository - manages all available strategies
 pub struct Repository {
@@ -32,12 +37,73 @@ impl Repository {
         }
     }
 
+    /// Load strategies from local directory
+    pub fn load_local(&mut self) -> Result<usize> {
+        debug!("Loading strategies from local directory");
+        
+        let strategy_path = Path::new(STRATEGY_LOCAL_PATH);
+        
+        if !strategy_path.exists() {
+            debug!("Local strategy directory not found: {:?}", strategy_path);
+            return Ok(0);
+        }
+        
+        let mut count = 0;
+        
+        if let Ok(entries) = fs::read_dir(strategy_path) {
+            for entry in entries {
+                let entry = entry.context("Failed to read strategy directory entry")?;
+                let path = entry.path();
+                
+                if path.is_file() && path.extension().map_or(false, |ext| ext == "json") {
+                    if let Some(name) = path.file_stem() {
+                        let strategy_name = name.to_string_lossy();
+                        
+                        match self.load_strategy_file(&path) {
+                            Ok(strategy) => {
+                                debug!("Loaded strategy: {}", strategy_name);
+                                self.strategies.push(strategy);
+                                count += 1;
+                            }
+                            Err(e) => {
+                                warn!("Failed to load strategy from {:?}: {}", path, e);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        
+        debug!("Loaded {} local strategies", count);
+        self.loaded = true;
+        self.last_updated = Some(chrono::Utc::now());
+        
+        Ok(count)
+    }
+
+    /// Load a single strategy from a JSON file
+    fn load_strategy_file(&self, path: &Path) -> Result<Strategy> {
+        let content = fs::read_to_string(path)
+            .context("Failed to read strategy file")?;
+        
+        let strategy: Strategy = serde_json::from_str(&content)
+            .context("Failed to parse strategy JSON")?;
+        
+        Ok(strategy)
+    }
+
     /// Load strategies from the repository
     pub async fn load(&mut self, _config: &super::config::Config) -> Result<()> {
         debug!("Loading strategies from repository");
         
-        // TODO: Implement actual repository loading
-        // This would typically fetch from an API or local cache
+        // Load local strategies first
+        let count = self.load_local()?;
+        if count == 0 {
+            debug!("No local strategies found");
+        }
+        
+        // TODO: Implement remote repository fetching
+        // This would typically fetch from an API or git repository
         
         self.loaded = true;
         self.last_updated = Some(chrono::Utc::now());
@@ -75,6 +141,83 @@ impl Repository {
         self.strategies.iter().find(|s| s.name == name).cloned()
     }
 
+    /// Search strategies by query
+    pub fn search(&self, query: &str) -> Vec<&Strategy> {
+        let query_lower = query.to_lowercase();
+        
+        self.strategies.iter().filter(|s| {
+            // Search in name
+            if s.name.to_lowercase().contains(&query_lower) {
+                return true;
+            }
+            
+            // Search in title
+            if s.title.to_lowercase().contains(&query_lower) {
+                return true;
+            }
+            
+            // Search in description
+            if s.description.to_lowercase().contains(&query_lower) {
+                return true;
+            }
+            
+            // Search in tags
+            if s.tags.iter().any(|tag| tag.to_lowercase().contains(&query_lower)) {
+                return true;
+            }
+            
+            // Search in strategies list
+            false // TODO: Could search in individual strategy techniques
+        }).collect()
+    }
+
+    /// Filter strategies by type
+    pub fn filter_by_type(&self, strategy_type: StrategyType) -> Vec<&Strategy> {
+        self.strategies.iter().filter(|s| s.strategy_type == strategy_type).collect()
+    }
+
+    /// Filter strategies by region (e.g., "RU" for Russian Federation)
+    pub fn filter_by_region(&self, region: &str) -> Vec<&Strategy> {
+        let region_lower = region.to_lowercase();
+        self.strategies.iter().filter(|s| {
+            // Check region field
+            if let Some(strategy_region) = &s.region {
+                if strategy_region.to_lowercase() == region_lower {
+                    return true;
+                }
+            }
+            
+            // Check tags for region
+            s.tags.iter().any(|tag| {
+                tag == region || tag == &format!("region-{}", region_lower)
+            })
+        }).collect()
+    }
+
+    /// Get strategies specifically for Russian Federation
+    pub fn filter_ru(&self) -> Vec<&Strategy> {
+        self.filter_by_region("RU")
+    }
+
+    /// Get strategies for a specific target domain
+    pub fn find_for_target(&self, target: &str) -> Vec<&Strategy> {
+        let target_lower = target.to_lowercase();
+        
+        self.strategies.iter().filter(|s| {
+            // Check if strategy has targets defined
+            if let Some(strategies_targets) = &s.targets {
+                strategies_targets.iter().any(|t| {
+                    t.to_lowercase() == target_lower
+                        || t == "*"
+                        || t.starts_with("*.") && target_lower.contains(t.trim_start_matches("*").trim_start_matches('.'))
+                        || target_lower.starts_with(t.trim_start_matches('*'))
+                })
+            } else {
+                false // No targets defined for this strategy
+            }
+        }).collect()
+    }
+
     /// Test a strategy against targets
     pub async fn test(&self, strategy: &Strategy, targets: &[Target]) -> Result<TestResult> {
         info!("Testing strategy: {}", strategy.name);
@@ -88,6 +231,26 @@ impl Repository {
             test_time: Duration::ZERO,
             results: Vec::new(),
         })
+    }
+
+    /// Get available target domains from all strategies
+    pub fn get_target_domains(&self) -> Vec<String> {
+        let mut domains = std::collections::HashSet::new();
+        
+        for strategy in &self.strategies {
+            if let Some(targets) = &strategy.targets {
+                for target in targets {
+                    domains.insert(target.clone());
+                }
+            }
+        }
+        
+        domains.into_iter().collect()
+    }
+
+    /// Get all RU-region strategies
+    pub fn get_ru_strategies(&self) -> Vec<&Strategy> {
+        self.filter_ru()
     }
 }
 
@@ -114,6 +277,9 @@ pub struct Strategy {
     
     /// Target platforms
     pub platforms: Vec<Platform>,
+    
+    /// Target domains for this strategy
+    pub targets: Option<Vec<String>>,
     
     /// Required dependencies
     pub dependencies: Vec<String>,
@@ -144,6 +310,9 @@ pub struct Strategy {
     
     /// Source repository
     pub source: Option<String>,
+    
+    /// Region (e.g., "RU" for Russian Federation)
+    pub region: Option<String>,
 }
 
 impl Strategy {
@@ -155,6 +324,7 @@ impl Strategy {
             description: description.to_string(),
             strategy_type: StrategyType::Mixed,
             platforms: vec![Platform::Linux],
+            targets: None,
             dependencies: Vec::new(),
             optional: Vec::new(),
             compatible: true,
@@ -165,6 +335,7 @@ impl Strategy {
             config_schema: None,
             path: None,
             source: None,
+            region: None,
         }
     }
 
@@ -175,7 +346,7 @@ impl Strategy {
 }
 
 /// Strategy type classification
-#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub enum StrategyType {
     /// HTTP-specific strategies
     Http,
@@ -336,7 +507,7 @@ pub struct IndividualTestResult {
 }
 
 /// Test protocol
-#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub enum Protocol {
     /// HTTP
     Http,
@@ -417,7 +588,7 @@ impl Default for Config {
 }
 
 /// Test mode
-#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub enum TestMode {
     /// Quick test (minimal targets)
     Quick,

@@ -9,6 +9,9 @@
 use anyhow::{Context, Result};
 use clap::{ArgAction, Parser, Subcommand};
 
+use crate::strategies;
+use crate::zapret;
+
 /// vampirat-anti-dpi - Anti-DPI strategy discovery and management tool
 #[derive(Parser, Debug)]
 #[command(name = "vampirat-anti-dpi")]
@@ -309,8 +312,71 @@ pub struct HelpArgs {
 /// Execute the install command
 pub async fn install(args: InstallArgs) -> Result<()> {
     tracing::info!("Installing strategies: {:?}", args.strategies);
-    tracing::info!("Options: latest={}, path={:?}, force={}", args.latest, args.path, args.force);
-    Ok(())
+    
+    // Load the strategy repository
+    let mut repo = strategies::Repository::new();
+    repo.load_local().context("Failed to load strategy repository")?;
+    
+    // Check if any strategies were specified
+    if args.strategies.is_empty() {
+        // List available local strategies
+        let strategies = repo.discover()?;
+        let ru_strategies = repo.filter_ru();
+        
+        println!("Available strategies:");
+        if !ru_strategies.is_empty() {
+            println!("\nRussian Federation strategies:");
+            for strategy in &ru_strategies {
+                println!("  - {} ({}): {}", strategy.name, strategy.strategy_type, strategy.description);
+            }
+        }
+        
+        if !strategies.is_empty() {
+            println!("\nAll available strategies:");
+            for strategy in &strategies {
+                println!("  - {} ({}): {}", strategy.name, strategy.strategy_type, strategy.description);
+            }
+        }
+        
+        println!("\nUse 'vampirat-anti-dpi install <strategy-name>' to install a strategy");
+        Ok(())
+    } else {
+        // Install specified strategies
+        let mut installed = 0;
+        
+        for strategy_name in &args.strategies {
+            match repo.get(strategy_name) {
+                Some(strategy) => {
+                    println!("Installing strategy: {}", strategy.name);
+                    
+                    // Apply strategy to zapret2
+                    if let Some(targets) = &strategy.targets {
+                        match zapret::ZapretManager::apply_strategy(strategy.name.as_str(), targets) {
+                            Ok(_) => {
+                                println!("Strategy '{}' applied to {:?} targets", strategy.name, targets.len());
+                            }
+                            Err(e) => {
+                                tracing::warn!("Failed to apply strategy: {}", e);
+                            }
+                        }
+                    }
+                    
+                    installed += 1;
+                }
+                None => {
+                    tracing::warn!("Strategy not found: {}", strategy_name);
+                }
+            }
+        }
+        
+        if installed > 0 {
+            println!("\nInstalled {} strategy/strategies", installed);
+        } else {
+            println!("\nNo strategies installed");
+        }
+        
+        Ok(())
+    }
 }
 
 /// Execute the uninstall command
@@ -323,16 +389,150 @@ pub async fn uninstall(args: UninstallArgs) -> Result<()> {
 /// Execute the list command
 pub fn list(args: ListArgs) -> Result<()> {
     tracing::info!("Listing strategies");
-    tracing::info!("Options: installed={}, available={}, verbose={}, format={}",
-                  args.installed, args.available, args.verbose, args.format);
+    
+    // Load strategy repository
+    let mut repo = strategies::Repository::new();
+    repo.load_local().context("Failed to load strategy repository")?;
+    
+    let all_strategies = repo.discover()?;
+    
+    if args.verbose {
+        // Show detailed list
+        println!("Available strategies:");
+        for strategy in &all_strategies {
+            let tags = if !strategy.tags.is_empty() {
+                format!("\n  Tags: {}", strategy.tags.join(", "))
+            } else {
+                String::new()
+            };
+            
+            let region = if let Some(ref r) = strategy.region {
+                format!("\n  Region: {}", r)
+            } else {
+                String::new()
+            };
+            
+            let targets = if let Some(ref t) = strategy.targets {
+                format!("\n  Targets: {}", t.join(", "))
+            } else {
+                String::new()
+            };
+            
+            println!("  {} ({}) {}{}", 
+                     strategy.name, 
+                     strategy.strategy_type, 
+                     strategy.description,
+                     tags);
+            println!("{}{}", region, targets);
+        }
+    } else if args.available {
+        // Show only available strategies
+        let available = repo.filter_by_type(strategies::StrategyType::Mixed);
+        println!("Mixed protocol strategies:");
+        for strategy in available {
+            println!("  - {} - {}", strategy.name, strategy.description);
+        }
+    } else if args.installed {
+        // In installed mode, show applied strategies (placeholder)
+        println!("Installed strategies (placeholder - use 'zapret get-profile')");
+        match zapret::ZapretManager::get_profile() {
+            Ok(profile) => println!("  Current profile: {}", profile),
+            Err(e) => println!("  Error: {}", e),
+        }
+    } else {
+        // Show RU strategies first, then all others
+        let ru_strategies = repo.filter_ru();
+        
+        if !ru_strategies.is_empty() {
+            println!("Russian Federation strategies:");
+            for strategy in &ru_strategies {
+                println!("  - {} ({}) {}", 
+                          strategy.name, 
+                          strategy.strategy_type, 
+                          strategy.description);
+            }
+        }
+        
+        if all_strategies.len() > ru_strategies.len() {
+            println!("\nAll available strategies ({}):", all_strategies.len());
+            for strategy in &all_strategies {
+                if !ru_strategies.iter().any(|s| s.name == strategy.name) {
+                    println!("  - {} ({}) {}", 
+                              strategy.name, 
+                              strategy.strategy_type, 
+                              strategy.description);
+                }
+            }
+        }
+    }
+    
     Ok(())
 }
 
 /// Execute the search command
 pub async fn search(args: SearchArgs) -> Result<()> {
     tracing::info!("Searching for: {}", args.query);
-    tracing::info!("Options: description_only={}, limit={}, os={:?}, type={:?}",
-                  args.description_only, args.limit, args.os, args.type_);
+    
+    // Load strategy repository
+    let mut local_repo = strategies::Repository::new();
+    local_repo.load_local().context("Failed to load strategy repository")?;
+    
+    // Search in all strategies
+    let results = local_repo.search(&args.query);
+    
+    // Filter by type if specified
+    if let Some(type_str) = &args.type_ {
+        let strategy_type = type_str.parse::<strategies::StrategyType>()
+            .unwrap_or(strategies::StrategyType::Mixed);
+        
+        let filtered: Vec<&strategies::Strategy> = results.iter()
+            .filter(|s| s.strategy_type == strategy_type)
+            .copied()
+            .collect();
+        
+        if !filtered.is_empty() {
+            // Print filtered results
+            let count = std::cmp::min(filtered.len(), args.limit);
+            println!("Found {} strategy/strategies:", count);
+            for strategy in filtered.iter().take(count) {
+                let tags = if !strategy.tags.is_empty() {
+                    format!(" [{}]", strategy.tags.join(", "))
+                } else {
+                    String::new()
+                };
+                println!("  - {} ({}){}: {}", 
+                          strategy.name, 
+                          strategy.strategy_type, 
+                          tags, 
+                          strategy.description);
+            }
+        } else {
+            println!("No matching strategies found for type");
+        }
+    } else {
+        // Show results
+        let count = std::cmp::min(results.len(), args.limit);
+        if count == 0 {
+            println!("No strategies found matching: {}", args.query);
+            return Ok(());
+        }
+        
+        println!("Found {} strategy/strategies:", count);
+        for strategy in results.iter().take(count) {
+            let tags = if !strategy.tags.is_empty() {
+                format!(" [{}]", strategy.tags.join(", "))
+            } else {
+                String::new()
+            };
+            
+            println!("  - {} ({}){}: {}", 
+                      strategy.name, 
+                      strategy.strategy_type, 
+                      tags, 
+                      strategy.description);
+        }
+    }
+    
     Ok(())
 }
 
