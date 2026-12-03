@@ -222,45 +222,51 @@ impl ZapretManager {
         
         // Check for package manager
         if common::pacman_available() {
-            info!("Using pacman to install zapret2");
-            
-            let output = Command::new("sudo")
-                .args(&["pacman", "-S", "--noconfirm", "zapret2"])
-                .output()
-                .context("Failed to run pacman install")?;
-            
-            if output.status.success() {
-                info!("zapret2 installed successfully via pacman");
-                Ok("zapret2 installed via pacman".to_string())
-            } else {
-                // Check if package exists
-                let search = Command::new("pacman")
-                    .args(&["-Ss", "zapret2"])
+            // First check if yay is available and try it first
+            if common::yay_available() {
+                info!("Using yay to install zapret2 from AUR");
+                let output = Command::new("yay")
+                    .args(&["-S", "--noconfirm", "zapret2"])
                     .output()
-                    .context("Failed to search for zapret2")?;
+                    .context("Failed to run yay install")?;
                 
-                let stdout = String::from_utf8_lossy(&search.stdout);
-                
-                // Try yay instead
-                if stdout.lines().any(|l| l.contains("zapret2")) && common::yay_available() {
-                    info!("Package not in official repos, trying yay AUR");
-                    let output = Command::new("yay")
-                        .args(&["-S", "--noconfirm", "zapret2"])
+                if output.status.success() {
+                    info!("zapret2 installed successfully via yay");
+                    Ok("zapret2 installed via yay (AUR)".to_string())
+                } else {
+                    // Try official repos as fallback
+                    warn!("yay AUR install failed, trying pacman");
+                    let output = Command::new("sudo")
+                        .args(&["pacman", "-S", "--noconfirm", "zapret2"])
                         .output()
-                        .context("Failed to run yay install")?;
+                        .context("Failed to run pacman install")?;
                     
                     if output.status.success() {
-                        info!("zapret2 installed successfully via yay");
-                        Ok("zapret2 installed via yay (AUR)".to_string())
+                        info!("zapret2 installed successfully via pacman");
+                        Ok("zapret2 installed via pacman".to_string())
                     } else {
-                        Err(anyhow::anyhow!("Failed to install zapret2"))
+                        // Manual installation required
+                        Err(anyhow::anyhow!("Could not install zapret2 via pacman or yay. Please install manually from https://github.com/bol-van/zapret2"))
                     }
+                }
+            } else {
+                // No yay, try pacman
+                info!("Using pacman to install zapret2");
+                
+                let output = Command::new("sudo")
+                    .args(&["pacman", "-S", "--noconfirm", "zapret2"])
+                    .output()
+                    .context("Failed to run pacman install")?;
+                
+                if output.status.success() {
+                    info!("zapret2 installed successfully via pacman");
+                    Ok("zapret2 installed via pacman".to_string())
                 } else {
-                    Err(anyhow::anyhow!("Package not found in pacman repositories"))
+                    Err(anyhow::anyhow!("Package not found in pacman repositories. Install yay and try again, or install manually from https://github.com/bol-van/zapret2"))
                 }
             }
         } else if common::yay_available() {
-            // Try yay AUR
+            // Only yay available (not Arch)
             info!("Using yay to install zapret2 from AUR");
             let output = Command::new("yay")
                 .args(&["-S", "--noconfirm", "zapret2"])
@@ -269,9 +275,9 @@ impl ZapretManager {
             
             if output.status.success() {
                 info!("zapret2 installed successfully via yay");
-                Ok("zapret2 installed via yay".to_string())
+                Ok("zapret2 installed via yay (AUR)".to_string())
             } else {
-                Err(anyhow::anyhow!("Failed to install zapret2 from AUR"))
+                Err(anyhow::anyhow!("Failed to install zapret2 from AUR. Please install manually from https://github.com/bol-van/zapret2"))
             }
         } else {
             Err(anyhow::anyhow!("No package manager found. Please install zapret2 manually from https://github.com/bol-van/zapret2"))
