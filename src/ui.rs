@@ -277,7 +277,7 @@ impl UI {
     /// Draw install view
     fn draw_install(&self, frame: &mut Frame) {
         let content = Paragraph::new(
-            "Install strategies with:\n\n  vampirat install <strategy>\n\n  vampirat install --all\n\n  vampirat install --latest"
+            "Install strategies with:\n\n  vampirat-anti-dpi install <strategy>\n\n  vampirat-anti-dpi install --all\n\n  vampirat-anti-dpi install --latest"
         )
         .style(Style::default().fg(RatatuiColor::Green))
         .block(Block::default().borders(Borders::ALL).title("Installation"));
@@ -288,7 +288,7 @@ impl UI {
     /// Draw test view
     fn draw_test(&self, frame: &mut Frame) {
         let content = Paragraph::new(
-            "Test strategies against targets:\n\n  vampirat test <strategy> -t <target>\n\n  vampirat test --all -t example.com"
+            "Test strategies against targets:\n\n  vampirat-anti-dpi test <strategy> -t <target>\n\n  vampirat-anti-dpi test --all -t example.com"
         )
         .style(Style::default().fg(RatatuiColor::Yellow))
         .block(Block::default().borders(Borders::ALL).title("Testing"));
